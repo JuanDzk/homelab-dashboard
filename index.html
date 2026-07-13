@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ubuntu-kun · Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:      #0a0a0a;
+      --surface: #141414;
+      --border:  #242424;
+      --text:    #e0e0e0;
+      --muted:   #555;
+      --green:   #4caf7d;
+      --yellow:  #f0c040;
+      --red:     #e05c5c;
+      --blue:    #4a9eff;
+      --mono:    'IBM Plex Mono', monospace;
+      --sans:    'IBM Plex Sans', sans-serif;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .logo { font-family: var(--mono); font-size: 13px; color: var(--yellow); letter-spacing: 0.08em; }
+    .logo span { color: var(--muted); }
+    .status-badge {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.3s;
+    }
+    .dot.online  { background: var(--green); }
+    .dot.offline { background: var(--red); }
+    .uptime-text { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    /* Layout */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .card-body { padding: 20px 16px; }
+
+    /* Gauge */
+    .gauge-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .gauge-top { display: flex; justify-content: space-between; align-items: baseline; }
+    .gauge-value { font-family: var(--mono); font-size: 28px; font-weight: 500; }
+    .gauge-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .gauge-bar-bg {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .gauge-bar {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.6s ease, background 0.4s;
+      background: var(--green);
+    }
+    .gauge-bar.warn  { background: var(--yellow); }
+    .gauge-bar.crit  { background: var(--red); }
+
+    /* Temp */
+    .temp-big { font-family: var(--mono); font-size: 40px; font-weight: 500; }
+    .temp-unit { font-size: 20px; color: var(--muted); }
+
+    /* Disks */
+    .disk-list { display: flex; flex-direction: column; gap: 16px; }
+    .disk-item { display: flex; flex-direction: column; gap: 6px; }
+    .disk-top { display: flex; justify-content: space-between; }
+    .disk-name { font-size: 13px; }
+    .disk-nums { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+    /* Containers */
+    .container-list { display: flex; flex-direction: column; gap: 10px; }
+    .container-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    .container-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .container-dot.up   { background: var(--green); }
+    .container-dot.down { background: var(--red); }
+    .container-name { font-family: var(--mono); font-size: 13px; flex: 1; }
+    .container-image { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .container-status { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: right; }
+
+    /* Skeleton */
+    .skeleton {
+      background: linear-gradient(90deg, var(--border) 25%, #2a2a2a 50%, var(--border) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 3px;
+      height: 14px;
+    }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    /* Error */
+    .error-msg {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--red);
+      padding: 8px 0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ubuntu-kun <span>/</span> dashboard</div>
+  <div class="uptime-text" id="uptime-text">—</div>
+  <div class="status-badge">
+    <div class="dot" id="status-dot"></div>
+    <span id="status-text">conectando...</span>
+  </div>
+</header>
+
+<main>
+  <!-- Fila 1: CPU, RAM, Temperatura -->
+  <div class="row-3">
+    <div class="card">
+      <div class="card-header"><span class="card-label">CPU</span></div>
+      <div class="card-body">
+        <div class="gauge-wrap">
+          <div class="gauge-top">
+            <span class="gauge-value" id="cpu-val">—</span>
+            <span class="gauge-sub">AMD FX-8320 · 8 núcleos</span>
+          </div>
+          <div class="gauge-bar-bg"><div class="gauge-bar" id="cpu-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-label">Memoria RAM</span></div>
+      <div class="card-body">
+        <div class="gauge-wrap">
+          <div class="gauge-top">
+            <span class="gauge-value" id="ram-val">—</span>
+            <span class="gauge-sub" id="ram-sub">— / — GB</span>
+          </div>
+          <div class="gauge-bar-bg"><div class="gauge-bar" id="ram-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-label">Temperatura</span></div>
+      <div class="card-body">
+        <div class="temp-big" id="temp-val">—<span class="temp-unit">°C</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fila 2: Discos, Contenedores -->
+  <div class="row-2">
+    <div class="card">
+      <div class="card-header"><span class="card-label">Almacenamiento</span></div>
+      <div class="card-body">
+        <div class="disk-list" id="disk-list">
+          <div class="skeleton"></div>
+          <div class="skeleton" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-label">Contenedores Docker</span>
+        <span class="card-label" id="container-count">—</span>
+      </div>
+      <div class="card-body">
+        <div class="container-list" id="container-list">
+          <div class="skeleton"></div>
+          <div class="skeleton" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const WS_URL = 'ws://127.0.0.1:9000/ws/metrics';
+
+  const statusDot  = document.getElementById('status-dot');
+  const statusText = document.getElementById('status-text');
+  const uptimeText = document.getElementById('uptime-text');
+
+  function barClass(pct) {
+    if (pct >= 85) return 'crit';
+    if (pct >= 60) return 'warn';
+    return '';
+  }
+
+  function tempColor(c) {
+    if (c >= 75) return 'var(--red)';
+    if (c >= 55) return 'var(--yellow)';
+    return 'var(--green)';
+  }
+
+  function setGauge(valId, barId, pct, label) {
+    document.getElementById(valId).textContent = label;
+    const bar = document.getElementById(barId);
+    bar.style.width = pct + '%';
+    bar.className = 'gauge-bar ' + barClass(pct);
+  }
+
+  function renderDisks(disks) {
+    const el = document.getElementById('disk-list');
+    if (!disks.length) { el.innerHTML = '<p class="error-msg">Sin datos de disco.</p>'; return; }
+    el.innerHTML = disks.map(d => `
+      <div class="disk-item">
+        <div class="disk-top">
+          <span class="disk-name">${d.label}</span>
+          <span class="disk-nums">${d.used_gb} / ${d.total_gb} GB</span>
+        </div>
+        <div class="gauge-bar-bg">
+          <div class="gauge-bar ${barClass(d.percent)}" style="width:${d.percent}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderContainers(containers) {
+    const el    = document.getElementById('container-list');
+    const count = document.getElementById('container-count');
+    const up    = containers.filter(c => c.running).length;
+    count.textContent = `${up}/${containers.length} activos`;
+    if (!containers.length) { el.innerHTML = '<p class="error-msg">Sin contenedores.</p>'; return; }
+    el.innerHTML = containers.map(c => `
+      <div class="container-item">
+        <div class="container-dot ${c.running ? 'up' : 'down'}"></div>
+        <span class="container-name">${c.name}</span>
+        <span class="container-image">${c.image.split(':')[0].split('/').pop()}</span>
+        <span class="container-status">${c.status.split(' ').slice(0,2).join(' ')}</span>
+      </div>
+    `).join('');
+  }
+
+  function applyData(data) {
+    if (!data.ok) {
+      statusDot.className  = 'dot offline';
+      statusText.textContent = 'sin conexión';
+      return;
+    }
+
+    statusDot.className    = 'dot online';
+    statusText.textContent = 'en línea';
+    uptimeText.textContent = 'up ' + data.uptime;
+
+    // CPU
+    const cpu = data.cpu.percent;
+    setGauge('cpu-val', 'cpu-bar', cpu, cpu + '%');
+
+    // RAM
+    const ram = data.memory;
+    setGauge('ram-val', 'ram-bar', ram.percent, ram.percent + '%');
+    document.getElementById('ram-sub').textContent = `${ram.used_gb} / ${ram.total_gb} GB`;
+
+    // Temperatura
+    const t = data.temperature.celsius;
+    const tempEl = document.getElementById('temp-val');
+    tempEl.innerHTML = `${t}<span class="temp-unit" style="color:${tempColor(t)}">°C</span>`;
+
+    // Discos
+    renderDisks(data.disks);
+
+    // Contenedores
+    renderContainers(data.containers);
+  }
+
+  function connect() {
+    const ws = new WebSocket(WS_URL);
+
+    ws.onopen = () => {
+      statusDot.className    = 'dot online';
+      statusText.textContent = 'conectado';
+    };
+
+    ws.onmessage = (e) => {
+      try { applyData(JSON.parse(e.data)); } catch (_) {}
+    };
+
+    ws.onclose = () => {
+      statusDot.className    = 'dot offline';
+      statusText.textContent = 'reconectando...';
+      setTimeout(connect, 3000);
+    };
+
+    ws.onerror = () => ws.close();
+  }
+
+  connect();
+</script>
+</body>
+</html>
