@@ -54,9 +54,9 @@ nano .env  # completar con tus datos
 ## Configuración (.env)
 
 ```env
-SSH_HOST=192.168.1.200       # IP del servidor
-SSH_PORT=22                  # Puerto SSH
-SSH_USER=teji                # Usuario del servidor
+SSH_HOST=IP_AQUI       # IP del servidor
+SSH_PORT=PORT_AQUI                  # Puerto SSH
+SSH_USER=USER_AQUI                # Usuario del servidor
 SSH_PASSWORD=tu_password     # Contraseña SSH
 REFRESH_INTERVAL=4           # Segundos entre actualizaciones
 ```
@@ -74,7 +74,7 @@ Para que el dashboard pueda listar los contenedores Docker, el usuario SSH neces
 sudo visudo
 
 # Agregar al final del archivo:
-teji ALL=(ALL) NOPASSWD: /usr/bin/docker
+user_aqui ALL=(ALL) NOPASSWD: /usr/bin/docker
 ```
 
 ---
