@@ -1,6 +1,6 @@
 """
 Homelab Dashboard — Cliente SSH
-Ejecuta comandos en ubuntu-kun y retorna el output.
+Ejecuta comandos en el servidor remoto y retorna el output.
 """
 
 import paramiko
@@ -8,14 +8,14 @@ import os
 from dotenv import load_dotenv
 load_dotenv()
 
-SSH_HOST     = os.getenv("SSH_HOST", "192.168.1.200")
+SSH_HOST     = os.getenv("SSH_HOST", "")
 SSH_PORT     = int(os.getenv("SSH_PORT", "22"))
-SSH_USER     = os.getenv("SSH_USER", "teji")
+SSH_USER     = os.getenv("SSH_USER", "")
 SSH_PASSWORD = os.getenv("SSH_PASSWORD", "")
 
 
 def run_command(command: str) -> str:
-    """Ejecuta un comando en ubuntu-kun y retorna el stdout."""
+    """Ejecuta un comando en el servidor remoto y retorna el stdout."""
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     try:
@@ -26,8 +26,7 @@ def run_command(command: str) -> str:
             password=SSH_PASSWORD,
             timeout=5,
         )
-        _, stdout, stderr = client.exec_command(command)
-        output = stdout.read().decode().strip()
-        return output
+        _, stdout, _ = client.exec_command(command)
+        return stdout.read().decode().strip()
     finally:
         client.close()

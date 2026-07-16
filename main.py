@@ -1,6 +1,6 @@
 """
 Homelab Dashboard — API principal
-FastAPI + WebSockets + SSH a ubuntu-kun
+FastAPI + WebSockets + SSH a servidor remoto
 """
 
 import asyncio
@@ -18,14 +18,14 @@ REFRESH_INTERVAL = int(os.getenv("REFRESH_INTERVAL", "4"))
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("[Dashboard] Iniciando — conectando a ubuntu-kun...")
+    print("[Dashboard] Iniciando...")
     yield
     print("[Dashboard] Servidor detenido.")
 
 
 app = FastAPI(
     title="Homelab Dashboard",
-    description="Monitoreo en tiempo real de ubuntu-kun via SSH + WebSockets.",
+    description="Monitoreo en tiempo real de servidor Linux via SSH + WebSockets.",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -40,30 +40,25 @@ app.add_middleware(
 
 @app.get("/api/metrics", summary="Snapshot de métricas")
 async def get_metrics() -> dict:
-    """Retorna un snapshot actual de todas las métricas del servidor."""
     return await asyncio.to_thread(collect_all)
 
 
 @app.get("/api/health", summary="Health check")
 async def health() -> dict:
-    return {"status": "ok", "target": "ubuntu-kun @ 192.168.1.200"}
+    host = os.getenv("SSH_HOST", "servidor")
+    return {"status": "ok", "target": host}
 
 
 @app.websocket("/ws/metrics")
 async def metrics_websocket(websocket: WebSocket):
-    """
-    WebSocket que emite métricas cada REFRESH_INTERVAL segundos.
-    El cliente se conecta una vez y recibe actualizaciones automáticas.
-    """
     await websocket.accept()
-    print(f"[WS] Cliente conectado: {websocket.client}")
     try:
         while True:
             data = await asyncio.to_thread(collect_all)
             await websocket.send_json(data)
             await asyncio.sleep(REFRESH_INTERVAL)
     except WebSocketDisconnect:
-        print(f"[WS] Cliente desconectado: {websocket.client}")
+        pass
     except Exception as exc:
         print(f"[WS] Error: {exc}")
 

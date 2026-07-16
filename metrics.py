@@ -1,14 +1,13 @@
 """
 Homelab Dashboard — Recolección de métricas
-Obtiene métricas del servidor ubuntu-kun via SSH.
+Obtiene métricas del servidor remoto via SSH.
 """
 
-import re
+import os
 from ssh_client import run_command
 
 
 def get_memory() -> dict:
-    """RAM total, usada y porcentaje."""
     out = run_command("free -b | grep Mem")
     parts = out.split()
     total = int(parts[1])
@@ -22,10 +21,7 @@ def get_memory() -> dict:
 
 
 def get_cpu() -> dict:
-    """Uso de CPU promedio (1 segundo de muestreo)."""
-    out = run_command(
-        "top -bn1 | grep 'Cpu(s)' | awk '{print $2}'"
-    )
+    out = run_command("top -bn1 | grep 'Cpu(s)' | awk '{print $2}'")
     try:
         percent = float(out.replace(",", "."))
     except ValueError:
@@ -34,7 +30,6 @@ def get_cpu() -> dict:
 
 
 def get_temperature() -> dict:
-    """Temperatura de la CPU en grados Celsius."""
     out = run_command(
         "cat /sys/class/hwmon/hwmon0/temp1_input 2>/dev/null || echo '0'"
     )
@@ -46,10 +41,9 @@ def get_temperature() -> dict:
 
 
 def get_disks() -> list[dict]:
-    """Estado de los discos principales."""
     out = run_command("df -B1 /dev/sda2 /mnt/bodega 2>/dev/null | tail -n +2")
     disks = []
-    labels = {"/": "Sistema (sda2)", "/mnt/bodega": "Bodega (sdb1)"}
+    labels = {"/": "Sistema", "/mnt/bodega": "Almacenamiento"}
     for line in out.splitlines():
         parts = line.split()
         if len(parts) < 6:
@@ -69,7 +63,6 @@ def get_disks() -> list[dict]:
 
 
 def get_containers() -> list[dict]:
-    """Estado de los contenedores Docker."""
     out = run_command(
         "sudo docker ps -a --format '{{.Names}}|{{.Status}}|{{.Image}}' 2>/dev/null"
     )
@@ -81,34 +74,30 @@ def get_containers() -> list[dict]:
         if len(parts) < 3:
             continue
         name, status, image = parts[0], parts[1], parts[2]
-        running = status.lower().startswith("up")
         containers.append({
             "name":    name,
             "image":   image,
             "status":  status,
-            "running": running,
+            "running": status.lower().startswith("up"),
         })
     return containers
 
 
 def get_uptime() -> str:
-    """Uptime del servidor en formato legible."""
     out = run_command("uptime -p")
     return out.replace("up ", "")
 
 
 def collect_all() -> dict:
-    """Recolecta todas las métricas en un solo dict."""
     try:
         return {
-            "memory":     get_memory(),
-            "cpu":        get_cpu(),
-            "temperature":get_temperature(),
-            "disks":      get_disks(),
-            "containers": get_containers(),
-            "uptime":     get_uptime(),
-            "host":       "ubuntu-kun",
-            "ok":         True,
+            "memory":      get_memory(),
+            "cpu":         get_cpu(),
+            "temperature": get_temperature(),
+            "disks":       get_disks(),
+            "containers":  get_containers(),
+            "uptime":      get_uptime(),
+            "ok":          True,
         }
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
